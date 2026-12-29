@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ClaimReady design preview</title>
+<style>
+/*FONT*/
+:root{color-scheme:light;--floor:#E9ECE8;--ink:#33202E;--plum:#4A2545;--soft:#6B5866;--line:#F2AE2E;--edge:#CDD2CA;--paper:#fff;--folder:#D9CDB4;--folder2:#C9BA9B;--have:#2B6349;--no:#9A3324}
+*{box-sizing:border-box}
+body{margin:0;background:var(--floor);color:var(--ink);font:400 18px/1.5 "Overpass Variable",Overpass,"Trebuchet MS",sans-serif}
+button,input,select{font:inherit;color:inherit}
+h1,h2,h3,p,ul,ol{margin:0;padding:0}ul,ol{list-style:none}
+:focus-visible{outline:3px solid var(--plum);outline-offset:3px}
+.wrap{max-width:1080px;margin:0 auto;padding:0 24px}
+.note{font-size:15px;padding:10px 0;color:var(--soft)}
+header .wrap{display:flex;align-items:center;gap:18px;flex-wrap:wrap;padding-top:6px;padding-bottom:26px}
+.brand{font-size:25px;font-weight:800;letter-spacing:-.02em;display:flex;align-items:center;gap:10px}
+.brand i{width:30px;height:12px;background:var(--line);display:block}
+.pick{margin-left:auto;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+select,input.t{background:#fff;border:2px solid var(--plum);border-radius:8px;min-height:48px;padding:8px 12px;max-width:100%}
+/* folder with tabs */
+.tabs{display:flex;gap:6px;padding-left:18px;overflow-x:auto}
+.tabs button{flex:none;border:0;background:var(--folder2);padding:12px 20px 10px;min-height:48px;border-radius:12px 12px 0 0;cursor:pointer;font-weight:600}
+.tabs button[aria-selected=true]{background:var(--folder);font-weight:750}
+.folder{background:var(--folder);border-radius:12px;padding:16px;margin-bottom:70px}
+.sheet{background:var(--paper);border-radius:4px;padding:44px 48px 52px;min-height:520px}
+/* the sign */
+.sign{background:var(--plum);color:#fff;border-radius:10px;display:grid;grid-template-columns:auto 1fr;gap:28px;align-items:center;padding:30px 34px}
+.sign svg{width:84px;height:84px;display:block}
+.sign h1{font-size:clamp(28px,4.2vw,44px);line-height:1.12;font-weight:750;letter-spacing:-.015em;text-wrap:balance}
+.sign p{margin-top:10px;font-size:19px;max-width:52ch}
+.sign.plain{display:block}
+/* the painted floor line */
+.route{position:relative;padding:34px 0 0 0;margin-left:69px}
+.stop{position:relative;padding:0 0 34px 56px;min-height:78px}
+.stop:before{content:"";position:absolute;left:0;top:-34px;bottom:34px;width:14px;background:var(--line)}
+.stop.ahead:before{background:repeating-linear-gradient(var(--edge) 0 12px,transparent 12px 22px)}
+.stop:last-child{padding-bottom:0}.stop:not(:first-child):before{top:0;bottom:0}
+.stop:first-child:before{bottom:0}.stop:last-child:before{bottom:auto;height:16px}
+.stop b.dot{position:absolute;left:-11px;top:-2px;width:36px;height:36px;border-radius:50%;background:#fff;border:7px solid var(--line)}
+.stop.ahead b.dot{border-color:var(--edge)}
+.stop.now b.dot{background:var(--plum);border-color:var(--line)}
+.stop h2{font-size:22px;font-weight:700;line-height:1.3}.stop p{color:var(--soft);max-width:56ch}
+.stop.ahead h2{font-weight:550}
+.here{display:inline-block;background:var(--line);font-weight:700;padding:3px 12px 0;border-radius:5px;font-size:16px;margin-bottom:6px}
+.btn{background:var(--plum);color:#fff;border:2px solid var(--plum);border-radius:8px;min-height:48px;padding:10px 22px 8px;font-weight:650;cursor:pointer}
+.btn.quiet{background:transparent;color:var(--plum)}.btn:hover{background:var(--ink);color:#fff;border-color:var(--ink)}
+.btn:disabled{background:#E3E1E2;border-color:#E3E1E2;color:#6B5866;cursor:not-allowed}
+/* papers */
+.top{display:grid;grid-template-columns:1fr auto;gap:18px 40px;align-items:end}
+h1.t1{font-size:clamp(28px,4vw,42px);line-height:1.12;font-weight:750;letter-spacing:-.015em;max-width:22ch;text-wrap:balance}
+.lead{color:var(--soft);margin-top:10px;max-width:58ch}
+label.f{display:grid;gap:4px;font-weight:650}label.f small{font-weight:400;color:var(--soft);font-size:16px}
+.bar{height:14px;display:flex;gap:4px;margin:28px 0 8px}.bar i{flex:1;background:var(--edge)}.bar i.on{background:var(--line)}
+.place{margin-top:38px}
+.place h2{background:var(--plum);color:#fff;border-radius:7px;display:inline-block;padding:9px 18px 6px;font-size:20px;font-weight:700}
+.paper{display:grid;grid-template-columns:auto 1fr;gap:4px 18px;padding:18px 0;border-bottom:1px solid var(--edge)}
+.paper input{width:30px;height:30px;accent-color:var(--have);margin:0;cursor:pointer}
+.paper label{font-size:20px;font-weight:650;cursor:pointer;line-height:1.35}
+.paper .d{grid-column:2;color:var(--soft)}
+.paper .s{font-weight:650;font-size:16px}
+.paper .s.ok{color:var(--have)}.paper .s.miss{color:var(--no)}
+details{grid-column:2}summary{cursor:pointer;color:var(--plum);font-weight:650;padding:8px 0;text-decoration:underline;text-underline-offset:4px}
+.say{background:var(--floor);padding:14px 18px;border-radius:0 12px 12px 12px;max-width:56ch}
+/* appeal */
+.two{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:48px;margin-top:36px;align-items:start}
+.form{display:grid;gap:20px}.form input,.form select{width:100%}
+.letter{border:2px solid var(--ink);padding:32px 34px;background:#fff;font-size:17px}
+.letter p{margin-bottom:14px}.gap{background:#FCE7B7;padding:1px 5px;font-weight:650}
+.check{display:flex;gap:14px;align-items:flex-start;margin:22px 0 16px;cursor:pointer}.check input{flex:none;width:28px;height:28px;accent-color:var(--have);margin:0}
+.dates{margin-top:44px;border-top:6px solid var(--line);padding-top:22px}
+.dates h2{font-size:25px;font-weight:750}
+.dates dl{display:grid;grid-template-columns:minmax(150px,auto) 1fr;gap:12px 28px;margin:16px 0 0}
+.dates dt{font-weight:750}.dates dd{margin:0}
+.quote{border-left:8px solid var(--edge);padding:2px 0 2px 20px;margin-top:22px;max-width:62ch}
+/* people */
+.person{display:grid;grid-template-columns:1fr auto;gap:8px 24px;align-items:center;padding:20px 0;border-bottom:1px solid var(--edge)}
+.person h3{font-size:20px;font-weight:700}.person p{color:var(--soft)}
+.sec{font-size:25px;font-weight:750;margin-top:44px}
+.log li{display:grid;grid-template-columns:210px 1fr;gap:6px 20px;padding:12px 0;border-bottom:1px solid var(--edge)}.log time{color:var(--soft)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);width:max-content;max-width:calc(100vw - 32px);background:var(--ink);color:#fff;border-radius:8px;padding:14px 22px 12px;z-index:5}
+@media(max-width:760px){.wrap{padding:0 14px}.sheet{padding:26px 18px 36px}.folder{padding:8px}.tabs{padding-left:8px;gap:4px}.tabs button{padding:12px 9px 10px;font-size:16px}.pick{margin-left:0;width:100%}.pick select{width:100%}
+.sign{grid-template-columns:1fr;gap:16px;padding:22px}.sign svg{width:56px;height:56px}.route{margin-left:22px}.stop{padding-left:42px}.top,.two{grid-template-columns:minmax(0,1fr)}.letter{padding:22px 18px}.dates dl,.log li{grid-template-columns:1fr;gap:2px}.dates dd{margin-bottom:12px}.person{grid-template-columns:1fr}.person .btn{justify-self:start}}
+@media(prefers-reduced-motion:no-preference){.stop.now b.dot{animation:arrive .7s ease-out}@keyframes arrive{from{transform:translateY(-70px)}}}
+</style>
+</head>
+<body>
+<header><div class="wrap"><p class="note" style="width:100%">Design preview. Every person, hospital and insurer here is invented, and nothing is saved.</p>
+<div class="brand"><i></i>ClaimReady</div>
+<div class="pick"><label for="claim">Claim</label><select id="claim"><option value="a">Raghavan, knee operation</option><option value="b">Kamala, chest infection (refused)</option></select></div></div></header>
+<main class="wrap"><div class="tabs" role="tablist" id="tabs"></div><div class="folder"><div class="sheet" id="sheet" role="tabpanel" tabindex="-1"></div></div></main>
+<div class="toast" id="toast" role="status" hidden></div>
+<script>
+const $=s=>document.querySelector(s),esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+// Date rules, kept pure so they can be tested. Months clamp to the last day of a shorter month.
+const R={days(d,n){const x=new Date(d);x.setDate(x.getDate()+n);return x},months(d,n){const x=new Date(d.getFullYear(),d.getMonth()+n,1);x.setDate(Math.min(d.getDate(),new Date(x.getFullYear(),x.getMonth()+1,0).getDate()));return x},between(a,b){return Math.round((b-a)/864e5)},
+ appeal(refused,wrote){const e=R.months(wrote,1);return{waitEnds:e,ombFrom:R.days(e,1),safe:R.months(refused,12)}}};
+const D=(y,m,d)=>new Date(y,m-1,d),T=D(2026,12,29),f=(d,y=1)=>d.toLocaleDateString('en-IN',{day:'numeric',month:'long',...(y?{year:'numeric'}:{})});
+const C={a:{who:'Raghavan',hosp:'Thamarai General Hospital',ins:'Pallavam Health Cover',admit:D(2026,12,14),out:D(2026,12,18),limit:30,type:'paid'},
+ b:{who:'Kamala',hosp:'Vaanam Hospital',ins:'Pallavam Health Cover',admit:D(2026,11,2),out:D(2026,11,6),sent:D(2026,11,16),refused:D(2026,11,27),limit:30,type:'paid'}};
+// place, name, why, ask, types it applies to, already have
+const P=[
+['form','At home','Claim form, signed','Part A is yours. The hospital fills in Part B.','',['paid','accident'],1],
+['id','At home','Photo ID and policy card','A clear phone photo of both sides is enough to start.','',['paid','cashless','accident'],1],
+['bank','At home','Cancelled cheque or passbook page','So the money reaches the right account.','',['paid','accident'],1],
+['pre','At the insurance desk','Pre-authorisation form','The hospital sends this to the insurer before treatment.','Has the pre-authorisation form been sent, and may I have a copy with the time on it?',['cashless'],0],
+['disch','At the ward','Discharge summary, signed and stamped','It says why treatment was needed and what was done.','May I have the signed discharge summary? Please check that the admission and discharge dates are on it.',['paid','cashless','accident'],1],
+['notes','At the ward','Operation notes','Insurers often ask for these after surgery.','May I have a copy of the operation notes for the insurance claim?',['paid','accident'],0],
+['bill','At the billing counter','Final bill with every charge listed','A one-line total is a common reason for questions later.','I need the final bill for an insurance claim. Please print the version that lists every charge, with the bill number and hospital stamp.',['paid','accident'],0],
+['rec','At the billing counter','Payment receipts','One for each payment, including the deposit.','May I have a receipt for every payment, including the deposit we paid on admission?',['paid','accident'],1],
+['rx','At the pharmacy','Medicine bills with prescriptions','Each bill needs the prescription it belongs to.','Please reprint the medicine bills for this admission with the patient name on each.',['paid','accident'],1],
+['lab','At the pharmacy','Test reports and scans','Reports, not only the bills for them.','',['paid','cashless','accident'],1],
+['fir','At the police station','Police report or accident record','Needed after a road accident or injury.','I need a copy of the accident report for a health insurance claim.',['accident'],0]];
+const have=Object.fromEntries(P.map(p=>[p[0],!!p[6]]));
+const people=[{n:'Meera',r:'Daughter, invited by Raghavan',s:'Can see and add papers. Cannot delete the claim.',on:1},{n:'Insurance desk, Thamarai General Hospital',r:'Hospital desk',s:'Can see the checklist and the papers it added. Cannot see letters.',on:1},{n:'Farida, claim reviewer',r:'Reviewer you asked for help',s:'Access ends by itself on '+f(D(2027,1,5))+'.',on:1}];
+const log=[['Today, 9:12 am','You opened this claim'],['Yesterday, 6:40 pm','Meera opened the discharge summary'],['Yesterday, 6:38 pm','Meera opened this claim'],['26 December, 11:05 am','The insurance desk added the claim form, Part B']];
+const RE={wait:['The illness falls in a waiting period','The insurer says the policy had not run long enough to cover this illness.',(x)=>`Your letter says this illness falls within a waiting period. The policy has been in force without a break since ${x.since}. Please tell me which waiting period you applied, the date you counted from, and why this treatment falls inside it.`,'Policy schedule and every renewal'],
+ need:['Hospital stay was not necessary','The insurer says this could have been treated without staying in hospital.',(x)=>`Your letter says the hospital stay was not medically necessary. The treating doctor advised admission, and the reasons are in the discharge summary: ${x.fact}. Please share the medical opinion your decision relies on.`,'Discharge summary and a note from the treating doctor'],
+ hist:['An older illness was not declared','The insurer says something about past health was left out when the policy was bought.',(x)=>`Your letter says an earlier illness was not declared. The policy has been in force without a break since ${x.since}. Please identify the question on the proposal form, the answer you rely on, and the medical record that shows otherwise.`,'Proposal form and every renewal'],
+ docs:['Papers were missing','The insurer says it did not receive everything it asked for.',(x)=>`Your letter says papers were missing. I enclose the papers listed below. Please reopen the claim and confirm in writing if anything else is needed.`,'The papers named in the refusal letter']};
+const A={reason:'need',num:'PHC-48213',since:'',fact:'',wrote:'2026-12-29'};let cur='a',tab='route',read=false;
+const arrow='<svg viewBox="0 0 84 84" aria-hidden="true"><rect width="84" height="84" rx="9" fill="#F2AE2E"/><path d="M42 15v50M20 44l22 22 22-22" fill="none" stroke="#4A2545" stroke-width="11"/></svg>';
+const need=()=>P.filter(p=>p[5].includes(C[cur].type)),miss=()=>cur==='b'?[]:need().filter(p=>!have[p[0]]);
+const stop=(s,h,p,here)=>`<li class="stop ${s}"><b class="dot"></b>${here?`<span class="here">You are here</span>`:''}<h2>${h}</h2><p>${p}</p></li>`;
+const V={
+ route(){const c=C[cur];if(cur==='b')return `<div class="sign">${arrow}<div><h1>Next: ask the insurer to look again</h1><p>A refusal is not the end. We can help you write the letter, and there are two more places to go after that.</p></div></div>
+ <ol class="route">${stop('','In hospital',`${f(c.admit,0)} to ${f(c.out)}, ${c.hosp}`)}${stop('','Claim sent',`${f(c.sent)}. The insurer had until ${f(R.days(c.sent,15))} to answer.`)}${stop('','Claim refused',`Letter received on ${f(c.refused)}.`)}${stop('now','Write to the insurer','Say why you disagree and ask for the exact policy rule.<br><button class="btn" data-tab="appeal" style="margin-top:14px">Write the letter</button>',1)}${stop('ahead','Bima Bharosa','The insurance regulator’s complaint service, if the insurer does not put it right.')}${stop('ahead','Insurance Ombudsman','A free, independent decision for claims up to ₹50 lakh.')}</ol>`;
+  const m=miss(),last=R.days(c.out,c.limit),n=R.between(T,last);
+  return `<div class="sign">${arrow}<div><h1>${m.length?`Next: get the ${m[m.length-1][2].toLowerCase()}`:'Next: send the claim'}</h1><p>${m.length?`Ask ${m[m.length-1][1].toLowerCase()}. ${m.length===1?'It is the last paper you need.':`After that, ${m.length-1} more to find.`}`:'Every paper on the list is ready. Keep a copy of what you send.'}</p></div></div>
+  <ol class="route">${stop('','In hospital',`${f(c.admit,0)} to ${f(c.out)}, ${c.hosp}`)}${stop('now',m.length?'Collecting papers':'Papers ready',`${need().length-m.length} of ${need().length} ready. You have ${n} days, until ${f(last)}.<br><button class="btn" data-tab="papers" style="margin-top:14px">See the papers</button>`,1)}${stop('ahead','Send the claim',`To ${c.ins}. Your policy allows ${c.limit} days after leaving hospital.`)}${stop('ahead','Insurer answers','Expected within 15 days of sending. We remind you if they are late.')}${stop('ahead','Money paid','To the bank account on your claim form.')}</ol>`},
+ papers(){const L=need(),n=cur==='b'?L.length:L.length-miss().length,pl=[...new Set(L.map(p=>p[1]))];
+  return `<div class="top"><div><h1 class="t1">${n===L.length?'You have every paper on the list':`${L.length-n} ${L.length-n===1?'paper':'papers'} still to find`}</h1><p class="lead">Grouped by where to ask, so you make fewer trips. Your insurer may ask for others.</p></div>
+  <label class="f">How is it being paid?<select id="type"><option value="paid">We paid the hospital</option><option value="cashless">Cashless, insurer pays</option><option value="accident">We paid, after an accident</option></select></label></div>
+  <div class="bar" role="img" aria-label="${n} of ${L.length} papers ready">${L.map((_,i)=>`<i class="${i<n?'on':''}"></i>`).join('')}</div><p>${n} of ${L.length} ready</p>
+  ${pl.map(w=>`<section class="place"><h2>${w}</h2>${L.filter(p=>p[1]===w).map(p=>{const h=cur==='b'||have[p[0]];return `<div class="paper"><input type="checkbox" id="p-${p[0]}" data-p="${p[0]}" ${h?'checked':''} ${cur==='b'?'disabled':''}><label for="p-${p[0]}">${p[2]}</label><p class="d">${p[3]}</p><p class="d s ${h?'ok':'miss'}">${h?'Ready':'Still to get'}</p>${p[4]&&!h?`<details><summary>What to say</summary><p class="say">“${p[4]}”</p></details>`:''}</div>`}).join('')}</section>`).join('')}`},
+ appeal(){const o=RE[A.reason];return `<h1 class="t1">Ask the insurer to look again</h1><p class="lead">Choose the reason in their letter. We fill in a template, and you check every word before it goes.</p>
+ <div class="two"><div class="form"><label class="f">Reason they gave<select id="i-reason">${Object.entries(RE).map(([k,v])=>`<option value="${k}" ${k===A.reason?'selected':''}>${v[0]}</option>`).join('')}</select></label>
+ <p class="quote" id="plain" style="margin:0">${o[1]}</p>
+ <label class="f">Claim number<input class="t" id="i-num" value="${esc(A.num)}"></label>
+ <label class="f" id="w-since">Month the policy first started<small>For example, March 2019. It is on the first policy schedule.</small><input class="t" id="i-since" value="${esc(A.since)}"></label>
+ <label class="f" id="w-fact">What the discharge summary says about admission<small>Copy the words. Do not add to them.</small><input class="t" id="i-fact" value="${esc(A.fact)}"></label>
+ <label class="f">Date you will send it<input class="t" type="date" id="i-wrote" value="${A.wrote}"></label></div>
+ <div><div class="letter" id="letter" aria-live="polite"></div><label class="check"><input type="checkbox" id="i-read" ${read?'checked':''}><span>I have read this letter and everything in it is true.</span></label><button class="btn" id="copy">Copy the letter</button> <p id="why" style="margin-top:10px;color:var(--soft)"></p></div></div>
+ <div class="dates"><h2>If they still say no, or say nothing</h2><dl id="dates"></dl></div>`},
+ people(){return `<h1 class="t1">Who can see this claim</h1><p class="lead">Only you and the people below. You can remove anyone at any time.</p><div style="margin-top:20px">${cur==='a'?people.map((p,i)=>`<div class="person"><div><h3>${p.n}</h3><p>${p.r}. ${p.on?p.s:'Access removed. They can no longer open anything.'}</p></div>${p.on?`<button class="btn quiet" data-rm="${i}">Remove access</button>`:''}</div>`).join(''):'<p>You have not shared this claim with anyone.</p>'}</div>
+ <h2 class="sec">Who has looked</h2><p class="lead">Every time someone opens this claim in ClaimReady, it is written here. Nobody can edit the list.</p><ul class="log" style="margin-top:12px">${(cur==='a'?log:[['Today, 9:14 am','You opened this claim']]).map(l=>`<li><time>${l[0]}</time><span>${l[1]}</span></li>`).join('')}</ul>
+ <h2 class="sec">Take it with you, or delete it</h2><p class="lead">Download everything as papers and as a standard health data file (FHIR). Deleting removes the papers for everyone and cannot be undone.</p><div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:18px"><button class="btn quiet" data-say="On the real site, this downloads a ZIP with your papers and a FHIR file.">Download everything</button><button class="btn quiet" data-say="On the real site, you would type the patient’s name to confirm.">Delete this claim</button></div>`}};
+function letter(){const o=RE[A.reason],c=C.b,g=(v,l)=>v.trim()?esc(v.trim()):`<span class="gap">${l}</span>`,x={since:g(A.since,'month the policy started'),fact:g(A.fact,'words from the discharge summary')};
+ const uS=['wait','hist'].includes(A.reason),uF=A.reason==='need';$('#w-since').hidden=!uS;$('#w-fact').hidden=!uF;$('#w-since').style.display=uS?'':'none';$('#w-fact').style.display=uF?'':'none';$('#plain').textContent=o[1];
+ const w=new Date(A.wrote+'T00:00'),ok=!isNaN(w)&&w>=c.refused;
+ $('#letter').innerHTML=`<p>${ok?f(w):'<span class="gap">date</span>'}</p><p>To the Grievance Officer, ${c.ins}</p><p><b>Request to review the refusal of claim ${g(A.num,'claim number')}</b></p><p>I am writing about ${c.who}’s stay at ${c.hosp} from ${f(c.admit)} to ${f(c.out)}. You refused this claim in a letter I received on ${f(c.refused)}.</p><p>${o[2](x)}</p><p>Please review the claim, and reply in writing with the exact policy condition you rely on.</p><p>I enclose: refusal letter; ${o[3][0].toLowerCase()+o[3].slice(1)}.</p><p style="margin:0">Yours sincerely,<br>Kamala</p>`;
+ const gaps=document.querySelectorAll('#letter .gap').length;$('#copy').disabled=gaps>0||!read;$('#why').textContent=gaps?'Fill in the highlighted parts first.':!read?'Tick the box when you have read it.':'';
+ if(!ok){$('#dates').innerHTML=`<dt>Check the date</dt><dd>Choose a date on or after the refusal, ${f(c.refused)}.</dd>`;return}
+ const d=R.appeal(c.refused,w);$('#dates').innerHTML=`<dt>Until ${f(d.waitEnds)}</dt><dd>Give the insurer one month to reply. You can also log the complaint on Bima Bharosa.</dd><dt>From ${f(d.ombFrom)}</dt><dd>You can go to the Insurance Ombudsman. It is free. If the insurer refuses again sooner, you can go then.</dd><dt>By ${f(d.safe)}</dt><dd>Treat this as your last safe day for the Ombudsman. The legal limit may be later, but we count from the first refusal to be careful.</dd>`}
+function draw(focus){const ts=[['route','Next step'],['papers','Papers'],...(cur==='b'?[['appeal','Appeal']]:[]),['people','Who can see']];if(!ts.some(t=>t[0]===tab))tab='route';
+ $('#tabs').innerHTML=ts.map(t=>`<button role="tab" id="tab-${t[0]}" data-tab="${t[0]}" aria-selected="${t[0]===tab}" tabindex="${t[0]===tab?0:-1}">${t[1]}</button>`).join('');$('#sheet').setAttribute('aria-labelledby','tab-'+tab);$('#sheet').innerHTML=V[tab]();if($('#type')){$('#type').value=C[cur].type;$('#type').disabled=cur==='b'}if(tab==='appeal')letter();if(focus)$('#tab-'+tab).focus()}
+let tt;function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,5000)}
+$('#claim').onchange=e=>{cur=e.target.value;tab='route';$('#toast').hidden=true;draw()};
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.tab){tab=b.dataset.tab;$('#toast').hidden=true;draw(true);scrollTo(0,0)}else if(b.dataset.rm){const p=people[b.dataset.rm];p.on=0;log.unshift(['Just now',`You removed access for ${p.n}`]);draw();toast('Access removed')}else if(b.dataset.say)toast(b.dataset.say);else if(b.id==='copy'){const t=$('#letter').innerText;(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('Letter copied'),()=>{getSelection().selectAllChildren($('#letter'));toast('Letter selected. Use copy on your device.')})}});
+$('#tabs').addEventListener('keydown',e=>{const k={ArrowRight:1,ArrowLeft:-1}[e.key];if(!k)return;const a=[...$('#tabs').children],i=(a.findIndex(b=>b.dataset.tab===tab)+k+a.length)%a.length;tab=a[i].dataset.tab;draw(true)});
+$('#sheet').addEventListener('input',e=>{const t=e.target;if(t.dataset.p){have[t.dataset.p]=t.checked;const id=t.id;draw();$('#'+id).focus({preventScroll:true})}else if(t.id==='type'){C[cur].type=t.value;draw();$('#type').focus()}else if(t.id==='i-read'){read=t.checked;letter()}else if(t.id.startsWith('i-')){A[t.id.slice(2)]=t.value;read=false;$('#i-read').checked=false;letter()}});
+draw();
+</script></body></html>
