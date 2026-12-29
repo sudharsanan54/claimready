@@ -1,0 +1,14 @@
+# A throwaway Convex backend for development and tests. Invented data only.
+services:
+  convex:
+    # Pinned. Update by hand, together with the convex package.
+    image: ghcr.io/convex/convex-backend@sha256:3556a7d15dfd037b0c82c2dba3f4d7103eb800a1d11de4112a5460f336f8a06b
+    ports: ['127.0.0.1:3210:3210', '127.0.0.1:3211:3211']
+    environment:
+      CONVEX_CLOUD_ORIGIN: http://127.0.0.1:3210
+      CONVEX_SITE_ORIGIN: http://127.0.0.1:3211
+      DISABLE_BEACON: 'true'
+    healthcheck:
+      test: curl -f http://localhost:3210/version
+      interval: 2s
+      retries: 30

@@ -1,0 +1,29 @@
+# Started by hand. Moves the `release` branch to main, and Netlify publishes it.
+# Each run costs 15 Netlify credits, shared with Export Passport: 8 a month at most.
+name: Release the site
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: read
+
+concurrency: release
+
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Checks and the backend deploy passed for this commit
+        run: |
+          result=$(gh run list --workflow ci.yml --commit "$GITHUB_SHA" --event push --limit 1 --json conclusion --jq '.[0].conclusion')
+          test "$result" = success
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - run: git push origin "$GITHUB_SHA:refs/heads/release"
