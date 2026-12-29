@@ -1,21 +1,23 @@
 # Runbook
 
-| What    | Address      |
-| ------- | ------------ |
-| Site    | Not live yet |
-| Backend | Not live yet |
+| What    | Address                                                                                       |
+| ------- | --------------------------------------------------------------------------------------------- |
+| Site    | https://claimready-india.netlify.app (reserved, not live yet)                                 |
+| Netlify | [claimready-india](https://app.netlify.com/projects/claimready-india). `claimready` was taken |
+| Backend | Not live yet                                                                                  |
 
 ## First setup
 
 Secrets go only into the page named here. Never into chat, a file or an issue.
 
-1. **Convex:** at [dashboard.convex.dev](https://dashboard.convex.dev), sign in and create a project named `claimready` on the free plan, in the US region (others cost 30% more). Open its **production** deployment.
-2. Under **Settings, URL & Deploy Key**, note the two addresses ending in `.convex.cloud` and `.convex.site`. They are not secret.
-3. **Netlify:** add a new project from this repository. Set the production branch to `release`. Note its address.
-4. **Google:** in [Google Cloud Console](https://console.cloud.google.com/auth/clients), create a project, fill in the consent screen (External), then create an OAuth client of type **Web application** with the return address `https://YOUR-NAME.convex.site/oauth/google/callback`.
-5. In Convex production, under **Settings, Environment Variables**, add `AUTH_GOOGLE_CLIENT_ID`, `AUTH_GOOGLE_CLIENT_SECRET` and `SITE_URL` (the Netlify address, with no slash at the end).
-6. In Convex production, generate a **production deploy key**. In GitHub, open **Settings, Secrets and variables, Actions** and save it as `CONVEX_DEPLOY_KEY`.
-7. Put the `.convex.cloud` address in `netlify.toml` as `VITE_CONVEX_URL`.
+1. **Convex:** at [dashboard.convex.dev](https://dashboard.convex.dev), create a project named `claimready` on the free plan, in the US region (others cost 30% more). Open its **production** deployment and note the two addresses ending in `.convex.cloud` and `.convex.site`. They are not secret.
+2. **Google:** in [Google Cloud Console](https://console.cloud.google.com/auth/clients), create a project and fill in the consent screen (External). Create an OAuth client of type **Web application** with the return address `https://YOUR-NAME.convex.site/oauth/google/callback`.
+3. **Convex, production, Environment Variables:** add `AUTH_GOOGLE_CLIENT_ID`, `AUTH_GOOGLE_CLIENT_SECRET`, and `SITE_URL` set to `https://claimready-india.netlify.app`, with no slash at the end.
+4. **Deploy key:** in Convex production settings, generate a **production deploy key**. Save it in GitHub under **Settings, Secrets and variables, Actions** as `CONVEX_DEPLOY_KEY`.
+5. Put the `.convex.cloud` address in `netlify.toml` as `VITE_CONVEX_URL`, then merge. The backend deploys.
+6. Run **Release the site** once. It creates the `release` branch.
+7. **Netlify:** link the project to this repository, with `release` as the production branch. This starts the first release.
+8. The Netlify team shows new sites only to its members. Make this project public when it is ready to be seen.
 
 ## Deploy
 
