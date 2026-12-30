@@ -84,7 +84,12 @@ test('unknown address gets a real 404 page', async ({ page }) => {
 test('security headers are sent', async ({ request }) => {
   const headers = (await request.get('/claims')).headers()
   expect(headers['content-security-policy']).toContain("default-src 'none'")
-  expect(headers['content-security-policy']).not.toContain('unsafe')
+  expect(headers['content-security-policy']).toMatch(
+    /script-src 'self' 'sha256/,
+  )
+  expect(headers['content-security-policy']).not.toMatch(
+    /script-src[^;]*unsafe/,
+  )
   expect(headers['referrer-policy']).toBe('no-referrer')
   expect(headers['x-content-type-options']).toBe('nosniff')
 })

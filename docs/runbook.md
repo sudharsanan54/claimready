@@ -1,10 +1,10 @@
 # Runbook
 
-| What    | Address                                                                                                              |
-| ------- | -------------------------------------------------------------------------------------------------------------------- |
-| Site    | https://claimready-india.netlify.app (reserved, not live yet)                                                        |
-| Netlify | [claimready-india](https://app.netlify.com/projects/claimready-india). `claimready` was taken                        |
-| Backend | https://confident-spider-121.convex.cloud (not deployed yet). HTTP address: https://confident-spider-121.convex.site |
+| What    | Address                                                                                                        |
+| ------- | -------------------------------------------------------------------------------------------------------------- |
+| Site    | https://claimready-india.netlify.app (public)                                                                  |
+| Netlify | [claimready-india](https://app.netlify.com/projects/claimready-india). `claimready` was taken                  |
+| Backend | https://confident-spider-121.convex.cloud (production). HTTP address: https://confident-spider-121.convex.site |
 
 ## First setup
 
@@ -37,10 +37,11 @@ Secrets go only into the page named here. Never into chat, a file or an issue.
 
 ## Something is wrong
 
-| Sign                                 | Look at                                               |
-| ------------------------------------ | ----------------------------------------------------- |
-| "We can't reach ClaimReady"          | Convex status, then the free plan's usage page        |
-| Google shows `redirect_uri_mismatch` | The return address in the Google client               |
-| Sign-in fails before Google opens    | `SITE_URL` in Convex must match the site exactly      |
-| Blank page after a release           | Browser console for a blocked script, then roll back  |
-| Backend deploy fails                 | A missing environment variable or `CONVEX_DEPLOY_KEY` |
+| Sign                                 | Look at                                                                     |
+| ------------------------------------ | --------------------------------------------------------------------------- |
+| "We can't reach ClaimReady"          | Convex status, then the free plan's usage page                              |
+| Google shows `redirect_uri_mismatch` | The return address in the Google client                                     |
+| Sign-in fails before Google opens    | `SITE_URL` in Convex must match the site exactly                            |
+| Live tests report a blocked script   | Netlify changed its badge. See [decision 4](decisions/004-netlify-badge.md) |
+| Blank page after a release           | Browser console for a blocked script, then roll back                        |
+| Backend deploy fails                 | A missing environment variable or `CONVEX_DEPLOY_KEY`                       |

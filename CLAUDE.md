@@ -18,7 +18,7 @@ Finds missing health insurance claim papers, tracks deadlines and prepares appea
 - Give every function `args` and `returns`. Look things up by index.
 - Never return a Convex file link, and never put health details in logs, errors, emails, page titles or addresses.
 - Signed-in routes set `ssr: false`. Don't add TanStack server functions or server routes: there is no web server (`docs/decisions/001-plain-files.md`).
-- The content policy blocks inline styles and handlers. `scripts/headers.mjs` allows inline scripts by hash.
+- No inline styles or handlers in our pages: the build refuses them. `scripts/headers.mjs` allows inline scripts by hash.
 - "Ready" means a paper is present. Never suggest that a claim will be paid.
 - Insurance rules live in dated records with a source. One marked "to confirm" never appears in a letter.
 - Interface text: plain English, sentence case, says what to do next, never blames.
@@ -30,3 +30,4 @@ Finds missing health insurance claim papers, tracks deadlines and prepares appea
 - A push to `main` deploys the backend, not the site. The backend must keep working with the site already live.
 - New pages must be listed in `pages` in `vite.config.ts`.
 - `playwright-core` is pinned to match `@playwright/test`. Update them together.
+- Netlify adds a badge to every live page. If the live tests report a blocked script, see `docs/decisions/004-netlify-badge.md`.

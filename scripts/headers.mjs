@@ -8,7 +8,12 @@ const dir = 'dist/client'
 const convex = new URL(loadEnv('production', '.', 'VITE_').VITE_CONVEX_URL)
 const socket = convex.origin.replace(/^http/, 'ws')
 
-const hashes = new Set()
+// Netlify's free plan adds a "Powered by Netlify" badge to every page. This is
+// the badge's own script, as read on 30 December 2026. If Netlify changes it,
+// the badge stays hidden and the live tests fail: read it before updating this.
+const badge = "'sha256-BkKP2XO6WOEc3kXOiLr2ZoY83hamalKjPY9xBcbXVuw='"
+
+const hashes = new Set([badge])
 for (const file of readdirSync(dir).filter((f) => f.endsWith('.html'))) {
   const html = readFileSync(`${dir}/${file}`, 'utf8')
   if (
@@ -30,6 +35,9 @@ const policy = [
   "default-src 'none'",
   `script-src 'self' ${[...hashes].sort().join(' ')}`,
   "style-src 'self'",
+  // The badge writes the window size into its styles, so a hash can't match.
+  // Styles can't run code, and nothing can load from another address.
+  "style-src-elem 'self' 'unsafe-inline'",
   "font-src 'self'",
   "img-src 'self'",
   `connect-src 'self' ${convex.origin} ${socket}`,
