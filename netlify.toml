@@ -6,3 +6,5 @@
 
 [build.environment]
   NODE_VERSION = "22"
+  # The production backend. Not a secret.
+  VITE_CONVEX_URL = "https://grateful-cassowary-245.convex.cloud"
