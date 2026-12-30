@@ -1,0 +1,2 @@
+# Signed-in pages are drawn in the browser, so one file serves them all.
+/claims/*  /claims.html  200

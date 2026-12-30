@@ -1,35 +1,7 @@
-import authTest from '@convex-dev/auth/test'
-import { convexTest } from 'convex-test'
 import { ConvexError } from 'convex/values'
 import { expect, test } from 'vitest'
 import { api, components, internal } from '../convex/_generated/api'
-import schema from '../convex/schema'
-
-process.env.SITE_URL = 'http://localhost:4173'
-process.env.CONVEX_CLOUD_URL = 'http://127.0.0.1:3210'
-
-function backend() {
-  const t = convexTest(schema, import.meta.glob('../convex/**/*.ts'))
-  authTest.registerCore(t)
-  return t
-}
-
-/** Creates an account with a live session. */
-async function person(t: ReturnType<typeof backend>) {
-  const id = await t.run((ctx) => ctx.db.insert('users', {}))
-  const tokens = await t.run((ctx) =>
-    ctx.runMutation(components.auth.public._internal_dangerous_signIn, {
-      claims: { method: 'google', profile: {} },
-      accessTokenTtlSeconds: 60,
-      refreshInactivityTimeoutSeconds: 3600,
-      sessionMaxLifetimeSeconds: 3600,
-      componentPath: 'authGoogle',
-      userId: id,
-    }),
-  )
-  const identity = authTest.sessionIdentity(tokens)
-  return { id, session: identity.subject, as: t.withIdentity(identity) }
-}
+import { backend, person } from './backend'
 
 test('someone signed out is refused', async () => {
   const problem = await backend()

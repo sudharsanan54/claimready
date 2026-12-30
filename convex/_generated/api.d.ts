@@ -9,7 +9,11 @@
  */
 
 import type * as auth from "../auth.js";
+import type * as claims from "../claims.js";
+import type * as lib_access from "../lib/access.js";
 import type * as lib_functions from "../lib/functions.js";
+import type * as lib_newClaim from "../lib/newClaim.js";
+import type * as passes from "../passes.js";
 import type * as users from "../users.js";
 
 import type {
@@ -20,7 +24,11 @@ import type {
 
 declare const fullApi: ApiFromModules<{
   auth: typeof auth;
+  claims: typeof claims;
+  "lib/access": typeof lib_access;
   "lib/functions": typeof lib_functions;
+  "lib/newClaim": typeof lib_newClaim;
+  passes: typeof passes;
   users: typeof users;
 }>;
 

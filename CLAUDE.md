@@ -14,7 +14,7 @@ Finds missing health insurance claim papers, tracks deadlines and prepares appea
 ## Rules
 
 - Invented patients, hospitals and insurers only, in code, tests and screenshots.
-- Every public Convex function uses a wrapper from `convex/lib/functions.ts`. `tests/wrappers.test.ts` fails otherwise. The user comes from the session, never from an argument.
+- Every public Convex function uses a wrapper from `convex/lib/functions.ts`. Anything about one claim uses `claimQuery` or `claimMutation`, and is added to `claimFunctions` in `tests/claims.test.ts` for the role checks. `tests/wrappers.test.ts` fails otherwise. The user comes from the session, never from an argument.
 - Give every function `args` and `returns`. Look things up by index.
 - Never return a Convex file link, and never put health details in logs, errors, emails, page titles or addresses.
 - Signed-in routes set `ssr: false`. Don't add TanStack server functions or server routes: there is no web server (`docs/decisions/001-plain-files.md`).
@@ -28,6 +28,7 @@ Finds missing health insurance claim papers, tracks deadlines and prepares appea
 - Without `convex/auth.config.ts` everyone looks signed out, with no error.
 - Google may only return to the exact `SITE_URL`, so sign-in doesn't work on preview addresses.
 - A push to `main` deploys the backend, not the site. The backend must keep working with the site already live.
-- New pages must be listed in `pages` in `vite.config.ts`.
+- New public pages must be listed in `pages` in `vite.config.ts`. Pages under `/claims` need nothing: `public/_redirects` serves them all from one file.
+- `claims.open` must succeed before a claim can be read. It writes the history line, so never return claim details from `claims.list` or `claims.open`.
 - `playwright-core` is pinned to match `@playwright/test`. Update them together.
 - Netlify adds a badge to every live page. If the live tests report a blocked script, see `docs/decisions/004-netlify-badge.md`.

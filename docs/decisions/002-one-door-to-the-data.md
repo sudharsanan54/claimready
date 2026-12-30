@@ -6,4 +6,6 @@
 
 **Why:** one forgotten check would show a health record to the wrong person. A shared wrapper makes the check automatic, and the test makes skipping it visible.
 
-**Next:** `claimFunction` joins in slice 2. It also checks membership and a live pass, and answers "not found" otherwise.
+**For one claim:** `claimQuery` and `claimMutation` also check membership and a live pass, and answer "not found" otherwise. A second test lists every such function and checks it for each role, a stranger, someone removed, someone signed out and someone who skipped the opening step.
+
+**A pass and staying on the page:** the page renews the pass only while someone is using it, so an unattended screen closes. Renewing adds no line; opening again after it closed does.
