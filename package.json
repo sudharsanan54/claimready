@@ -1,0 +1,44 @@
+{
+  "name": "claimready",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "dependencies": {
+    "@convex-dev/auth": "^2.1.0",
+    "@fontsource-variable/overpass": "^6.0.1",
+    "@tanstack/react-router": "^1.172.1",
+    "@tanstack/react-start": "^1.170.3",
+    "convex": "^1.52.0",
+    "convex-helpers": "^0.1.140",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@edge-runtime/vm": "^5.0.0",
+    "@playwright/test": "1.63.0",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "convex-test": "^0.0.76",
+    "prettier": "^3.10.3",
+    "typescript": "^5.9.3",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  },
+  "scripts": {
+    "backend": "./scripts/backend.sh",
+    "dev": "vite dev",
+    "build": "vite build && node scripts/headers.mjs",
+    "typecheck": "tsc",
+    "format": "prettier --check .",
+    "test": "vitest run",
+    "e2e": "playwright test"
+  },
+  "overrides": {
+    "playwright-core": "1.63.0"
+  }
+}

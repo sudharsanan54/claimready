@@ -1,0 +1,7 @@
+dist
+docs/preview
+convex/_generated
+src/routeTree.gen.ts
+.claude
+package-lock.json
+docs/design.md

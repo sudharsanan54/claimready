@@ -1,0 +1,10 @@
+# Netlify only serves files. It publishes the `release` branch, and builds a
+# free preview for each pull request.
+[build]
+  command = "npm run build"
+  publish = "dist/client"
+
+[build.environment]
+  NODE_VERSION = "22"
+  # The production backend. Not a secret.
+  VITE_CONVEX_URL = "https://grateful-cassowary-245.convex.cloud"
