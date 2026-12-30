@@ -20,6 +20,7 @@ export default defineConfig(({ command, mode }) => {
         },
         pages: [
           { path: '/' },
+          // Also serves everything below /claims. See public/_redirects.
           { path: '/claims' },
           { path: '/404', prerender: { outputPath: '/404.html' } },
         ],

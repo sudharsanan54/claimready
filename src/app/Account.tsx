@@ -2,20 +2,20 @@ import {
   useOauth,
   useSignInWithGoogle,
 } from '@convex-dev/auth/methods/google/react'
-import { ConvexAuthProvider, useAuthActions } from '@convex-dev/auth/react'
+import { ConvexAuthProvider } from '@convex-dev/auth/react'
 import {
   ConvexReactClient,
   useConvexAuth,
   useConvexConnectionState,
-  useQuery,
 } from 'convex/react'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { api } from '../../convex/_generated/api'
 import { Sign } from './Sign'
 
 const convex = new ConvexReactClient(import.meta.env.VITE_CONVEX_URL)
 
-export function Account() {
+/** Shows its children to a signed-in person, and the sign-in page to others. */
+export function Account({ children }: { children: ReactNode }) {
   return (
     <ConvexAuthProvider
       client={convex}
@@ -27,7 +27,7 @@ export function Account() {
     >
       <main id="main" className="wrap page">
         <Connection />
-        <Screen />
+        <Gate>{children}</Gate>
       </main>
     </ConvexAuthProvider>
   )
@@ -43,10 +43,10 @@ function Connection() {
   )
 }
 
-function Screen() {
+function Gate({ children }: { children: ReactNode }) {
   const { isLoading, isAuthenticated } = useConvexAuth()
   if (isLoading) return <p role="status">Opening your claims…</p>
-  return isAuthenticated ? <SignedIn /> : <SignedOut />
+  return isAuthenticated ? children : <SignedOut />
 }
 
 function SignedOut() {
@@ -104,22 +104,4 @@ function flowMessage(
       problem satisfies never
       return 'Sign-in didn’t work. Please try again.'
   }
-}
-
-function SignedIn() {
-  const me = useQuery(api.users.me)
-  const { signOut } = useAuthActions()
-  if (!me) return <p role="status">Opening your claims…</p>
-  return (
-    <>
-      <Sign title="You’re signed in">
-        <p>
-          There are no claims yet. Adding one is the next part we’re building.
-        </p>
-      </Sign>
-      <button className="btn quiet" onClick={() => void signOut()}>
-        Sign out
-      </button>
-    </>
-  )
 }

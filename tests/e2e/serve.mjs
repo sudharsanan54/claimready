@@ -1,5 +1,5 @@
-// Serves the built files the way Netlify does: same headers, clean addresses
-// and 404 page. Only for tests.
+// Serves the built files the way Netlify does: same headers, clean addresses,
+// 404 page and the rule in public/_redirects. Only for tests.
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { extname, join, normalize } from 'node:path'
@@ -27,7 +27,8 @@ createServer((request, response) => {
     if (path.startsWith(prefix))
       for (const [name, value] of headers) response.setHeader(name, value)
   const wanted = path === '/' ? '/index' : path
-  const file = [wanted, `${wanted}.html`]
+  const signedIn = path.startsWith('/claims/') ? ['/claims.html'] : []
+  const file = [wanted, `${wanted}.html`, ...signedIn]
     .map((name) => join(dir, name))
     .find((name) => existsSync(name) && statSync(name).isFile())
   response.statusCode = file ? 200 : 404

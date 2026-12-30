@@ -6,13 +6,14 @@ import {
   customMutation,
   customQuery,
 } from 'convex-helpers/server/customFunctions'
-import { ConvexError } from 'convex/values'
+import { ConvexError, v } from 'convex/values'
 import {
   mutation,
   query,
   type MutationCtx,
   type QueryCtx,
 } from '../_generated/server'
+import { hasPass, memberOf, notFound } from './access'
 
 // The user comes from the session, never from a value the browser sends.
 async function signedInUser(ctx: QueryCtx | MutationCtx) {
@@ -23,3 +24,18 @@ async function signedInUser(ctx: QueryCtx | MutationCtx) {
 
 export const userQuery = customQuery(query, customCtx(signedInUser))
 export const userMutation = customMutation(mutation, customCtx(signedInUser))
+
+// For anything that reads or changes one claim. It needs a signed-in person,
+// current membership and a live pass, and answers "not found" without them.
+const openClaim = {
+  args: { claimId: v.string() },
+  input: async (ctx: QueryCtx | MutationCtx, args: { claimId: string }) => {
+    const { userId } = await signedInUser(ctx)
+    const { claim, member } = await memberOf(ctx, userId, args.claimId)
+    if (!(await hasPass(ctx, claim._id, userId))) throw notFound()
+    return { ctx: { userId, claim, member }, args: {} }
+  },
+}
+
+export const claimQuery = customQuery(query, openClaim)
+export const claimMutation = customMutation(mutation, openClaim)
