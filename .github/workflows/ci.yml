@@ -85,9 +85,16 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      # Fails until the owner adds the key. It can only deploy to the project
-      # the key belongs to, so it never creates one.
+      - name: The key is for production
+        run: |
+          case "$CONVEX_DEPLOY_KEY" in
+            prod:*) ;;
+            '') echo "::error::CONVEX_DEPLOY_KEY is missing. See docs/runbook.md"; exit 1 ;;
+            *) echo "::error::CONVEX_DEPLOY_KEY is not a production key. Make one with Production selected in Convex"; exit 1 ;;
+          esac
+        env:
+          CONVEX_DEPLOY_KEY: ${{ secrets.CONVEX_DEPLOY_KEY }}
       - name: Deploy to Convex
-        run: test -n "$CONVEX_DEPLOY_KEY" && npx convex deploy
+        run: npx convex deploy
         env:
           CONVEX_DEPLOY_KEY: ${{ secrets.CONVEX_DEPLOY_KEY }}

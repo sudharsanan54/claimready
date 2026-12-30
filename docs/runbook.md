@@ -13,7 +13,7 @@ Secrets go only into the page named here. Never into chat, a file or an issue.
 1. **Convex:** at [dashboard.convex.dev](https://dashboard.convex.dev), create a project named `claimready` on the free plan, in the US region (others cost 30% more). Open its **production** deployment and note the two addresses ending in `.convex.cloud` and `.convex.site`. They are not secret.
 2. **Google:** in [Google Cloud Console](https://console.cloud.google.com/auth/clients), create a project and fill in the consent screen (External). Create an OAuth client of type **Web application** with the return address `https://grateful-cassowary-245.convex.site/oauth/google/callback`.
 3. **Convex, production, Environment Variables:** add `AUTH_GOOGLE_CLIENT_ID`, `AUTH_GOOGLE_CLIENT_SECRET`, and `SITE_URL` set to `https://claimready-india.netlify.app`, with no slash at the end.
-4. **Deploy key:** in Convex production settings, generate a **production deploy key**. Save it in GitHub under **Settings, Secrets and variables, Actions** as `CONVEX_DEPLOY_KEY`.
+4. **Deploy key:** in Convex production settings, generate a **production deploy key**. It starts with `prod:`; a key made with Development selected starts with `dev:` and is refused. Save it in GitHub under **Settings, Secrets and variables, Actions** as `CONVEX_DEPLOY_KEY`.
 5. Merge to `main`. The backend deploys. The site finds it through `VITE_CONVEX_URL` in `netlify.toml`.
 6. Run **Release the site** once. It creates the `release` branch.
 7. **Netlify:** link the project to this repository, with `release` as the production branch. This starts the first release.
