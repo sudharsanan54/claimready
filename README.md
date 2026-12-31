@@ -8,7 +8,7 @@ It answers three questions: what is the next step, which papers are missing and 
 
 ## Status
 
-Slice 2 of 12: sign in with Google, add a claim, and see who has opened it. Paper checklists come next. See the [build plan](docs/plans/build-plan.md), the [approved design](docs/design.md) and the [clickable preview](docs/preview/claimready-preview.html) (download it and open it in a browser).
+Slice 3 of 12: add a claim, work through its paper checklist, attach files, and see who has looked. Inviting family and the hospital desk comes next. See the [build plan](docs/plans/build-plan.md), the [approved design](docs/design.md) and the [clickable preview](docs/preview/claimready-preview.html) (download it and open it in a browser).
 
 ## How it is built
 

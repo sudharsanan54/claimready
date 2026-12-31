@@ -21,3 +21,17 @@ export async function looksRight(page: Page) {
     .analyze()
   expect(violations.map((v) => `${v.id}: ${v.nodes[0]?.html}`)).toEqual([])
 }
+
+/** Adds an invented claim through the form, and waits until it is open. */
+export async function addClaim(page: Page) {
+  await page.goto('/claims/new')
+  await page.getByLabel('A name for this claim').fill('Appa, December')
+  await page
+    .getByLabel('Hospital', { exact: true })
+    .fill('Thamarai General Hospital')
+  await page.getByLabel('Insurance company').fill('Pallavam Health Cover')
+  await page.getByLabel('Day they went into hospital').fill('2026-12-14')
+  await page.getByLabel('Day they came home').fill('2026-12-18')
+  await page.getByRole('button', { name: 'Save this claim' }).click()
+  await expect(page.getByText('You are here')).toBeVisible()
+}

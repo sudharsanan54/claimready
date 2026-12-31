@@ -2,12 +2,17 @@
 // forget the sign-in check. tests/wrappers.test.ts fails if one does not.
 import { getAuthUserId } from '@convex-dev/auth/server'
 import {
+  customAction,
   customCtx,
   customMutation,
   customQuery,
 } from 'convex-helpers/server/customFunctions'
 import { ConvexError, v } from 'convex/values'
+import { internal } from '../_generated/api'
 import {
+  action,
+  internalMutation,
+  internalQuery,
   mutation,
   query,
   type MutationCtx,
@@ -39,3 +44,16 @@ const openClaim = {
 
 export const claimQuery = customQuery(query, openClaim)
 export const claimMutation = customMutation(mutation, openClaim)
+
+// The same checks for functions that only our own actions call.
+export const internalClaimQuery = customQuery(internalQuery, openClaim)
+export const internalClaimMutation = customMutation(internalMutation, openClaim)
+
+// Actions can't read the database, so they ask a query to do the checks first.
+export const claimAction = customAction(action, {
+  args: { claimId: v.string() },
+  input: async (ctx, { claimId }) => {
+    await ctx.runQuery(internal.files.check, { claimId })
+    return { ctx: { claimId }, args: {} }
+  },
+})

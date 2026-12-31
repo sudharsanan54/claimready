@@ -5,14 +5,14 @@ The slices come from [section 10 of the design](../design.md#10-build-order). Ea
 | Slice                  | Done when                                                                                                       | State                              |
 | ---------------------- | --------------------------------------------------------------------------------------------------------------- | ---------------------------------- |
 | 1. Foundation          | A person signs in with Google on the live site                                                                  | Done, 30 December 2026             |
-| 2. Claims and access   | A claim can be created and opened, every opening is in its history, and tests prove each role sees only its own | Built. Live after the next release |
-| 3. Papers              | Checklists by place, private files, the floor line                                                              |                                    |
+| 2. Claims and access   | A claim can be created and opened, every opening is in its history, and tests prove each role sees only its own | Done, 31 December 2026             |
+| 3. Papers              | Checklists by place, private files, the floor line                                                              | Built. Live after the next release |
 | 4. Sharing             | Copied invitation links, helper, desk and reviewer access, removal                                              |                                    |
 | 5. Dates               | Deadlines, insurer messages, reminders. The rules marked "to confirm" are first read in the original documents  |                                    |
 | 6. Appeals             | Templates, approval, Ombudsman dates                                                                            |                                    |
 | 7. FHIR                | Import, export, official validator in the checks                                                                |                                    |
 | 8. Desk                | Shared claim list and three charts                                                                              |                                    |
-| 9. Download and delete | ZIP, full deletion with proof, tested restore                                                                   |                                    |
+| 9. Download and delete | ZIP, full deletion with proof, daily clearing of demonstration claims, tested restore                           |                                    |
 | 10. Public pages       | Guides, refusal reasons, Tamil, search indexing switched on                                                     |                                    |
 | 11. Connection         | Consent messages to TrustDesk, and `docs/integrations.md`                                                       |                                    |
 | 12. Review and launch  | Code, security and accessibility reviews, uptime check, Sentry                                                  |                                    |

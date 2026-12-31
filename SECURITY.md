@@ -11,6 +11,10 @@ The threat list and protections are in [section 8 of the design](docs/design.md#
 - Reading a claim needs a signed-in person, current membership and a live 10-minute pass. Making a pass writes a line in the claim's history in the same transaction
 - A missing claim, someone else's claim and a claim not yet opened all give the same "not found"
 - An unused claim closes by itself, and at most 20 claims are kept per account
+- Files never have a link. They travel through checked functions, and each opening is written in the history ([decision 5](docs/decisions/005-files-through-functions.md))
+- The server decides a file's type from its content. At most 5 MB each and 25 per claim
+- Photos lose their location before they leave the browser
+- The desk, helpers and reviewers see only files they added or were shown
 - Google sign-in uses PKCE and may only return to our own address
 - Our tables hold no name or email. Those stay inside Convex Auth
 - The site is plain files. No server of ours handles health data
@@ -22,5 +26,6 @@ The threat list and protections are in [section 8 of the design](docs/design.md#
 - Sign-in tokens are kept in the browser's local storage, which is how Convex Auth works for browser apps. A script injected into the page could read them. The content policy is the main defence
 - Anyone with the Convex dashboard password can read data without a line in the app's history. This is one reason the site holds invented patients only
 - No rate limit on starting a sign-in. Everything else that writes needs an account and has a limit on stored rows
-- Claims are kept until deletion arrives in slice 9. Until then, only the owner's test accounts can sign in
+- Files are not scanned for viruses. PDFs are saved, never opened inside the page
+- Claims are kept until deletion and the daily clearing arrive in slice 9. Until then, only the owner's test accounts can sign in
 - Netlify's free plan adds its own badge script to every page, and could change it ([decision 4](docs/decisions/004-netlify-badge.md))

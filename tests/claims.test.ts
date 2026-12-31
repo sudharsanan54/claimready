@@ -4,7 +4,17 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import { api } from '../convex/_generated/api'
 import type { Id } from '../convex/_generated/dataModel'
 import { checkNewClaim, isRealDay, todayInIndia } from '../convex/lib/newClaim'
-import { backend, person, type Backend } from './backend'
+import {
+  claimWithFile,
+  claimWithOwner,
+  codeOf,
+  join,
+  pdf,
+  person,
+  raghavan,
+  backend,
+  type Person,
+} from './backend'
 
 const NOW = Date.UTC(2026, 11, 30, 6)
 beforeEach(() => {
@@ -14,65 +24,48 @@ beforeEach(() => {
 afterEach(() => vi.useRealTimers())
 const wait = (minutes: number) => vi.setSystemTime(Date.now() + minutes * 6e4)
 
-const raghavan = {
-  nickname: 'Appa, December',
-  type: 'paid' as const,
-  hospital: 'Thamarai General Hospital',
-  insurer: 'Pallavam Health Cover',
-  admittedOn: '2026-12-14',
-  dischargedOn: '2026-12-18',
-  daysToSend: 30,
-}
-
-type Person = Awaited<ReturnType<typeof person>>
-type Role = 'owner' | 'helper' | 'desk' | 'reviewer'
-
-const codeOf = (result: Promise<unknown>) =>
-  result.then(
-    () => 'ok',
-    (e: unknown) => {
-      if (!(e instanceof ConvexError)) throw e
-      return (e.data as { code: string }).code
-    },
-  )
-
-function join(
-  t: Backend,
-  claimId: Id<'claims'>,
-  who: Person,
-  role: Role,
-  endsAt: number | null = null,
-) {
-  return t.run((ctx) =>
-    ctx.db.insert('claimMembers', { claimId, userId: who.id, role, endsAt }),
-  )
-}
-
-async function claimWithOwner() {
-  const t = backend()
-  const owner = await person(t)
-  const claimId = await owner.as.mutation(api.claims.create, raghavan)
-  return { t, owner, claimId }
-}
-
 const firstPage = { paginationOpts: { numItems: 50, cursor: null } }
-// Every function that reads or changes one claim. A test below fails if a new
-// one is missing here.
-const claimFunctions = {
-  get: (who: Pick<Person, 'as'>, claimId: string) =>
-    who.as.query(api.claims.get, { claimId }),
-  history: (who: Pick<Person, 'as'>, claimId: string) =>
-    who.as.query(api.claims.history, { claimId, ...firstPage }),
+type Target = {
+  claimId: string
+  paperId: Id<'papers'>
+  fileId: Id<'files'>
 }
-const everyAnswer = async (who: Pick<Person, 'as'>, claimId: string) =>
-  Object.fromEntries(
-    await Promise.all(
-      Object.entries(claimFunctions).map(async ([name, call]) => [
-        name,
-        await codeOf(call(who, claimId)),
-      ]),
-    ),
-  )
+type Asker = Pick<Person, 'as'>
+// Every function that reads or changes one claim. A test below fails if a new
+// one is missing here. They run in this order, so removing comes last.
+const claimFunctions = {
+  get: ({ as }: Asker, { claimId }: Target) =>
+    as.query(api.claims.get, { claimId }),
+  list: ({ as }: Asker, { claimId }: Target) =>
+    as.query(api.papers.list, { claimId }),
+  setStatus: ({ as }: Asker, { claimId, paperId }: Target) =>
+    as.mutation(api.papers.setStatus, {
+      claimId,
+      paperId,
+      status: 'ready',
+      reason: null,
+    }),
+  addExtra: ({ as }: Asker, { claimId }: Target) =>
+    as.mutation(api.papers.addExtra, {
+      claimId,
+      title: 'Implant sticker',
+      place: 'ward',
+    }),
+  add: ({ as }: Asker, { claimId, paperId }: Target) =>
+    as.action(api.files.add, { claimId, paperId, name: 'a.pdf', bytes: pdf }),
+  view: ({ as }: Asker, { claimId, fileId }: Target) =>
+    as.action(api.files.view, { claimId, fileId }),
+  history: ({ as }: Asker, { claimId }: Target) =>
+    as.query(api.claims.history, { claimId, ...firstPage }),
+  remove: ({ as }: Asker, { claimId, fileId }: Target) =>
+    as.mutation(api.files.remove, { claimId, fileId }),
+}
+async function everyAnswer(who: Asker, target: Target) {
+  const answers: Record<string, string> = {}
+  for (const [name, call] of Object.entries(claimFunctions))
+    answers[name] = await codeOf(call(who, target))
+  return answers
+}
 const all = (code: string) =>
   Object.fromEntries(Object.keys(claimFunctions).map((name) => [name, code]))
 
@@ -84,45 +77,71 @@ describe('who can read a claim', () => {
       eager: true,
     })
     const names = Object.values(files).flatMap((code) =>
-      [...code.matchAll(/export const (\w+) = claim(?:Query|Mutation)\(/g)].map(
-        (match) => match[1],
-      ),
+      [
+        ...code.matchAll(
+          /export const (\w+) = claim(?:Query|Mutation|Action)\(/g,
+        ),
+      ].map((match) => match[1]),
     )
     expect(names.sort()).toEqual(Object.keys(claimFunctions).sort())
   })
 
+  const can = all('ok')
   test.each([
-    ['owner', { get: 'ok', history: 'ok' }],
-    ['helper', { get: 'ok', history: 'not_allowed' }],
-    ['desk', { get: 'ok', history: 'ok' }],
-    ['reviewer', { get: 'ok', history: 'ok' }],
+    ['owner', can],
+    // Shown nothing yet, so the patient's file does not exist for them.
+    [
+      'helper',
+      {
+        ...can,
+        view: 'not_found',
+        history: 'not_allowed',
+        remove: 'not_found',
+      },
+    ],
+    ['desk', { ...can, view: 'not_found', remove: 'not_found' }],
+    [
+      'reviewer',
+      {
+        ...can,
+        setStatus: 'not_allowed',
+        addExtra: 'not_allowed',
+        add: 'not_allowed',
+        view: 'not_found',
+        remove: 'not_found',
+      },
+    ],
   ] as const)('%s, after opening it', async (role, answers) => {
-    const { t, owner, claimId } = await claimWithOwner()
-    let who = owner
+    const claim = await claimWithFile()
+    let who = claim.owner
     if (role !== 'owner') {
-      who = await person(t)
-      await join(t, claimId, who, role)
-      await who.as.mutation(api.claims.open, { claimId })
+      who = await person(claim.t)
+      await join(claim.t, claim.claimId, who, role)
+      await who.as.mutation(api.claims.open, { claimId: claim.claimId })
     }
-    expect(await everyAnswer(who, claimId)).toEqual(answers)
+    expect(await everyAnswer(who, claim)).toEqual(answers)
   })
 
   test('a stranger cannot open it, or learn that it exists', async () => {
-    const { t, claimId } = await claimWithOwner()
+    const claim = await claimWithFile()
+    const { t, claimId } = claim
     const stranger = await person(t)
     const open = (id: string) =>
       codeOf(stranger.as.mutation(api.claims.open, { claimId: id }))
     expect(await open(claimId)).toBe('not_found')
     expect(await open('made-up')).toBe('not_found')
     expect(await open(stranger.id)).toBe('not_found')
-    expect(await everyAnswer(stranger, claimId)).toEqual(all('not_found'))
-    expect(await everyAnswer(stranger, 'made-up')).toEqual(all('not_found'))
+    expect(await everyAnswer(stranger, claim)).toEqual(all('not_found'))
+    expect(
+      await everyAnswer(stranger, { ...claim, claimId: 'made-up' }),
+    ).toEqual(all('not_found'))
     expect(await stranger.as.query(api.claims.list)).toEqual([])
   })
 
   test('someone signed out gets nothing', async () => {
-    const { t, claimId } = await claimWithOwner()
-    expect(await everyAnswer({ as: t as never }, claimId)).toEqual(
+    const claim = await claimWithFile()
+    const { t, claimId } = claim
+    expect(await everyAnswer({ as: t as never }, claim)).toEqual(
       all('signed_out'),
     )
     expect(await codeOf(t.mutation(api.claims.open, { claimId }))).toBe(
@@ -131,31 +150,35 @@ describe('who can read a claim', () => {
   })
 
   test('a member who has not opened it cannot read it', async () => {
-    const { t, claimId } = await claimWithOwner()
+    const claim = await claimWithFile()
+    const { t, claimId } = claim
     const helper = await person(t)
     await join(t, claimId, helper, 'helper')
-    expect(await everyAnswer(helper, claimId)).toEqual(all('not_found'))
+    expect(await everyAnswer(helper, claim)).toEqual(all('not_found'))
   })
 
   test('a pass for one claim does not open another', async () => {
-    const { t, claimId } = await claimWithOwner()
+    const claim = await claimWithFile()
+    const { t } = claim
     const other = await person(t)
     await other.as.mutation(api.claims.create, raghavan)
-    expect(await everyAnswer(other, claimId)).toEqual(all('not_found'))
+    expect(await everyAnswer(other, claim)).toEqual(all('not_found'))
   })
 
   test('removing someone stops them at once, even with a live pass', async () => {
-    const { t, claimId } = await claimWithOwner()
+    const claim = await claimWithFile()
+    const { t, claimId } = claim
     const helper = await person(t)
     const memberId = await join(t, claimId, helper, 'helper')
     await helper.as.mutation(api.claims.open, { claimId })
     await t.run((ctx) => ctx.db.delete('claimMembers', memberId))
-    expect(await everyAnswer(helper, claimId)).toEqual(all('not_found'))
+    expect(await everyAnswer(helper, claim)).toEqual(all('not_found'))
     expect(await helper.as.query(api.claims.list)).toEqual([])
   })
 
   test('access with an end date stops on time, and the pass with it', async () => {
-    const { t, claimId } = await claimWithOwner()
+    const claim = await claimWithFile()
+    const { t, claimId } = claim
     const reviewer = await person(t)
     await join(t, claimId, reviewer, 'reviewer', Date.now() + 3 * 6e4)
     await reviewer.as.mutation(api.claims.open, { claimId })
@@ -164,7 +187,7 @@ describe('who can read a claim', () => {
       Date.now() + 3 * 6e4,
     )
     wait(3)
-    expect(await everyAnswer(reviewer, claimId)).toEqual(all('not_found'))
+    expect(await everyAnswer(reviewer, claim)).toEqual(all('not_found'))
     expect(
       await codeOf(reviewer.as.mutation(api.claims.open, { claimId })),
     ).toBe('not_found')
@@ -175,9 +198,9 @@ describe('who can read a claim', () => {
 describe('the view history', () => {
   type Line = FunctionReturnType<typeof api.claims.history>['page'][number]
   const read = async (who: Person, claimId: string) =>
-    (await claimFunctions.history(who, claimId)).page.map(
-      ({ you, role, action }: Line) => ({ you, role, action }),
-    )
+    (
+      await who.as.query(api.claims.history, { claimId, ...firstPage })
+    ).page.map(({ you, role, action }: Line) => ({ you, role, action }))
 
   test('the patient sees every visit, newest first', async () => {
     const { t, owner, claimId } = await claimWithOwner()
@@ -202,7 +225,9 @@ describe('the view history', () => {
     }
     expect(await read(owner, claimId)).toHaveLength(1)
     wait(10)
-    expect(await everyAnswer(owner, claimId)).toEqual(all('not_found'))
+    expect(await codeOf(owner.as.query(api.claims.get, { claimId }))).toBe(
+      'not_found',
+    )
     await owner.as.mutation(api.claims.open, { claimId })
     expect(await read(owner, claimId)).toHaveLength(2)
   })

@@ -39,7 +39,8 @@ const policy = [
   // Styles can't run code, and nothing can load from another address.
   "style-src-elem 'self' 'unsafe-inline'",
   "font-src 'self'",
-  "img-src 'self'",
+  // blob: is for a photo the page itself has just fetched and checked.
+  "img-src 'self' blob:",
   `connect-src 'self' ${convex.origin} ${socket}`,
   "base-uri 'none'",
   "form-action 'none'",

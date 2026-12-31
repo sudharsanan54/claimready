@@ -13,8 +13,18 @@ import {
   type KeyboardEvent,
 } from 'react'
 import { api } from '../../convex/_generated/api'
+import { Papers } from '../app/Papers'
 import { Sign } from '../app/Sign'
-import { codeOf, dayWords, momentWords, roleWords } from '../app/words'
+import {
+  codeOf,
+  dayWords,
+  lowerFirst,
+  momentWords,
+  placeWords,
+  progress,
+  roleWords,
+  type Paper,
+} from '../app/words'
 
 export const Route = createFileRoute('/claims/$claimId')({
   // Never the claim's name: titles end up in browser history.
@@ -70,10 +80,9 @@ function useOpening(claimId: string) {
 
 function ClaimPage({ claimId }: { claimId: string }) {
   const { state, reopen } = useOpening(claimId)
-  const claim = useQuery({
-    query: api.claims.get,
-    args: state === 'open' ? { claimId } : 'skip',
-  })
+  const args = state === 'open' ? { claimId } : 'skip'
+  const claim = useQuery({ query: api.claims.get, args })
+  const papers = useQuery({ query: api.papers.list, args })
 
   if (state === 'missing')
     return (
@@ -111,16 +120,26 @@ function ClaimPage({ claimId }: { claimId: string }) {
         </button>
       </>
     )
-  if (claim.status === 'pending') return <p role="status">Opening the claim…</p>
-  return <Folder claim={claim.data} claimId={claimId} />
+  if (claim.status === 'pending' || papers.status !== 'success')
+    return <p role="status">Opening the claim…</p>
+  return <Folder claim={claim.data} papers={papers.data} claimId={claimId} />
 }
 
 const isClosed = (result: { error?: unknown }) =>
   codeOf(result.error) === 'not_found'
 
-function Folder({ claim, claimId }: { claim: Claim; claimId: string }) {
+function Folder({
+  claim,
+  papers,
+  claimId,
+}: {
+  claim: Claim
+  papers: Paper[]
+  claimId: string
+}) {
   const tabs = [
     { id: 'next', label: 'Next step' },
+    { id: 'papers', label: 'Papers' },
     ...(claim.role === 'owner' ? [{ id: 'people', label: 'Who can see' }] : []),
   ]
   const [chosen, setChosen] = useState('next')
@@ -166,27 +185,68 @@ function Folder({ claim, claimId }: { claim: Claim; claimId: string }) {
           role="tabpanel"
           aria-labelledby={`tab-${chosen}`}
         >
-          {chosen === 'next' ? (
-            <NextStep claim={claim} />
-          ) : (
-            <People claimId={claimId} />
+          {chosen === 'next' && (
+            <NextStep
+              claim={claim}
+              papers={papers}
+              seePapers={() => {
+                setChosen('papers')
+                document.getElementById('tab-papers')?.focus()
+              }}
+            />
           )}
+          {chosen === 'papers' && (
+            <Papers claimId={claimId} papers={papers} role={claim.role} />
+          )}
+          {chosen === 'people' && <People claimId={claimId} />}
         </div>
       </div>
     </div>
   )
 }
 
-function NextStep({ claim }: { claim: Claim }) {
+function NextStep({
+  claim,
+  papers,
+  seePapers,
+}: {
+  claim: Claim
+  papers: Paper[]
+  seePapers: () => void
+}) {
   const cashless = claim.type === 'cashless'
+  const { wanted, missing, next } = progress(papers)
+  const where =
+    next?.place === 'home'
+      ? 'You can do this one at home.'
+      : next && next.place !== 'elsewhere'
+        ? `Ask ${lowerFirst(placeWords[next.place])}.`
+        : ''
   return (
     <>
-      <Sign title="Next: collect the claim papers">
-        <p>
-          The list of papers, with what to say at each counter, is the next part
-          we’re building.
-        </p>
-      </Sign>
+      {next ? (
+        <Sign title={`Next: get the ${lowerFirst(next.title)}`}>
+          <p>
+            {where}{' '}
+            {missing.length === 1
+              ? 'It is the last paper on the list.'
+              : `After that, ${missing.length - 1} more to get.`}
+          </p>
+        </Sign>
+      ) : (
+        <Sign
+          title={
+            cashless
+              ? 'Next: check with the insurance desk'
+              : 'Next: send the claim'
+          }
+        >
+          <p>
+            Every paper on the list is ready. Keep a copy of everything you hand
+            over. The insurer may still ask for more.
+          </p>
+        </Sign>
+      )}
       <ol className="route">
         <li className="stop">
           <h2>In hospital</h2>
@@ -199,8 +259,13 @@ function NextStep({ claim }: { claim: Claim }) {
         </li>
         <li className="stop now">
           <span className="here">You are here</span>
-          <h2>Collecting papers</h2>
-          <p>Keep every paper the hospital gives you, even small bills.</p>
+          <h2>{next ? 'Collecting papers' : 'Papers ready'}</h2>
+          <p>
+            {wanted.length - missing.length} of {wanted.length} ready.
+          </p>
+          <button className="btn" onClick={seePapers}>
+            See the papers
+          </button>
         </li>
         <li className="stop ahead">
           <h2>Send the claim</h2>
@@ -243,7 +308,7 @@ function People({ claimId }: { claimId: string }) {
       </p>
       <h2 className="section">Who has looked</h2>
       <p className="lead">
-        Each time someone opens this claim in ClaimReady, it is written here.
+        Each time someone opens this claim or a file in it, it is written here.
         Nobody can edit the list.
       </p>
       {status === 'LoadingFirstPage' ? (
@@ -257,7 +322,16 @@ function People({ claimId }: { claimId: string }) {
               </time>
               <span>
                 {line.you ? 'You' : roleWords[line.role]}{' '}
-                {line.action === 'created' ? 'added' : 'opened'} this claim
+                {
+                  {
+                    created: 'added this claim',
+                    opened: 'opened this claim',
+                    addedFile: 'added a file: ',
+                    openedFile: 'opened a file: ',
+                    removedFile: 'removed a file: ',
+                  }[line.action]
+                }
+                {line.paper}
               </span>
             </li>
           ))}
