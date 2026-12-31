@@ -4,8 +4,14 @@ import {
 } from 'convex/server'
 import { ConvexError, v } from 'convex/values'
 import { memberOf, openFor } from './lib/access'
-import { claimQuery, userMutation, userQuery } from './lib/functions'
+import {
+  claimMutation,
+  claimQuery,
+  userMutation,
+  userQuery,
+} from './lib/functions'
 import { checkNewClaim } from './lib/newClaim'
+import { startPapers } from './papers'
 import schema, { claimType, role } from './schema'
 
 // Enough for a demonstration, and it stops one account filling the free plan.
@@ -46,6 +52,7 @@ export const create = userMutation({
       role: 'owner',
       endsAt: null,
     })
+    await startPapers(ctx, claimId)
     const member = await ctx.db.get('claimMembers', memberId)
     await openFor(ctx, member!, 'created')
     return claimId
@@ -89,13 +96,27 @@ export const list = userQuery({
   },
 })
 
-/** Call before reading a claim, and again while it stays on screen. */
+/** Call before reading a claim. Writes a line in its history. */
 export const open = userMutation({
   args: { claimId: v.string() },
   returns: v.null(),
   handler: async (ctx, { claimId }) => {
-    const { member } = await memberOf(ctx, ctx.userId, claimId)
+    const { claim, member } = await memberOf(ctx, ctx.userId, claimId)
+    if (!claim.checklist) await startPapers(ctx, claim._id)
     await openFor(ctx, member, 'opened')
+    return null
+  },
+})
+
+/**
+ * Keeps an open claim open while someone uses it. It needs a live pass, so it
+ * can never bring back a claim that has closed.
+ */
+export const keepOpen = claimMutation({
+  args: {},
+  returns: v.null(),
+  handler: async (ctx) => {
+    await openFor(ctx, ctx.member, 'opened')
     return null
   },
 })
@@ -122,6 +143,7 @@ export const history = claimQuery({
       you: v.boolean(),
       role,
       action: schema.tables.viewLog.validator.fields.action,
+      paper: v.union(v.string(), v.null()),
     }),
   ),
   handler: async (ctx, { paginationOpts }) => {
@@ -149,6 +171,7 @@ export const history = claimQuery({
         you: line.userId === ctx.userId,
         role: line.role,
         action: line.action,
+        paper: line.paper ?? null,
       })),
     }
   },

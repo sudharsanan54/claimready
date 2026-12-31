@@ -39,6 +39,7 @@
     "e2e": "playwright test"
   },
   "overrides": {
-    "playwright-core": "1.63.0"
+    "playwright-core": "1.63.0",
+    "ws": "8.23.4"
   }
 }

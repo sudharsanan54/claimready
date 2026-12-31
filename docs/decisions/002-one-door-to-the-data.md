@@ -8,4 +8,4 @@
 
 **For one claim:** `claimQuery` and `claimMutation` also check membership and a live pass, and answer "not found" otherwise. A second test lists every such function and checks it for each role, a stranger, someone removed, someone signed out and someone who skipped the opening step.
 
-**A pass and staying on the page:** the page renews the pass only while someone is using it, so an unattended screen closes. Renewing adds no line; opening again after it closed does.
+**A pass and staying on the page:** the page renews the pass with `claims.keepOpen`, only while someone is using it, so an unattended screen closes. `keepOpen` needs a live pass, so it can never bring back a closed claim. Only a person pressing "Open it again" can, and that adds a line.

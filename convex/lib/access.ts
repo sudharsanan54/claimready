@@ -77,3 +77,18 @@ export async function openFor(
   })
   await ctx.scheduler.runAt(expiresAt, internal.passes.expire, { passId })
 }
+
+/** Reviewers look and comment. Everyone else may add papers. */
+export function mustBeAbleToAdd(member: Doc<'claimMembers'>) {
+  if (member.role === 'reviewer') throw new ConvexError({ code: 'not_allowed' })
+}
+
+/** The patient sees every file. Others see their own and those shown to them. */
+export function mayOpen(member: Doc<'claimMembers'>, file: Doc<'files'>) {
+  return (
+    member.role === 'owner' ||
+    file.addedBy === member.userId ||
+    member.papers === 'all' ||
+    (member.papers?.includes(file.paperId) ?? false)
+  )
+}

@@ -42,9 +42,9 @@ test('add a claim, open it, and see who has looked', async ({
   expect(await page.title()).toBe('Claim | ClaimReady')
   await looksRight(page)
 
-  // The address works on its own, and arrow keys move between tabs.
+  // The address works on its own, and arrow keys move round the tabs.
   await page.reload()
-  await page.getByRole('tab', { name: 'Next step' }).press('ArrowRight')
+  await page.getByRole('tab', { name: 'Next step' }).press('ArrowLeft')
   await expect(page.getByRole('tab', { name: 'Who can see' })).toBeFocused()
   await expect(page.getByText('You added this claim')).toBeVisible()
   await looksRight(page)
