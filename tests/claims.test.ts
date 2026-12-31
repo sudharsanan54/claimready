@@ -36,6 +36,8 @@ type Asker = Pick<Person, 'as'>
 const claimFunctions = {
   get: ({ as }: Asker, { claimId }: Target) =>
     as.query(api.claims.get, { claimId }),
+  keepOpen: ({ as }: Asker, { claimId }: Target) =>
+    as.mutation(api.claims.keepOpen, { claimId }),
   list: ({ as }: Asker, { claimId }: Target) =>
     as.query(api.papers.list, { claimId }),
   setStatus: ({ as }: Asker, { claimId, paperId }: Target) =>
@@ -221,13 +223,17 @@ describe('the view history', () => {
     const { owner, claimId } = await claimWithOwner()
     for (let i = 0; i < 4; i++) {
       wait(8)
-      await owner.as.mutation(api.claims.open, { claimId })
+      await owner.as.mutation(api.claims.keepOpen, { claimId })
     }
     expect(await read(owner, claimId)).toHaveLength(1)
     wait(10)
     expect(await codeOf(owner.as.query(api.claims.get, { claimId }))).toBe(
       'not_found',
     )
+    // Keeping open can't bring back a claim that has closed.
+    expect(
+      await codeOf(owner.as.mutation(api.claims.keepOpen, { claimId })),
+    ).toBe('not_found')
     await owner.as.mutation(api.claims.open, { claimId })
     expect(await read(owner, claimId)).toHaveLength(2)
   })

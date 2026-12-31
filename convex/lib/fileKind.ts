@@ -1,5 +1,8 @@
 export const MOST_BYTES = 5 * 1024 * 1024
 export const MOST_FILES = 25
+// Per person, so one account can't use up the free plan's 1 GB.
+export const MOST_STORED = 50 * 1024 * 1024
+export const MOST_A_DAY = 60
 
 const kinds = [
   { type: 'application/pdf', starts: [0x25, 0x50, 0x44, 0x46, 0x2d] },

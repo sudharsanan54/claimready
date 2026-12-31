@@ -39,10 +39,12 @@ type Claim = FunctionReturnType<typeof api.claims.get>
 
 /**
  * Opens the claim, which writes a line in its history, then keeps it open
- * while someone is using the page. Left alone, it closes within 14 minutes.
+ * while someone is using the page. Left alone, it closes within 14 minutes, and
+ * only a person can open it again.
  */
 function useOpening(claimId: string) {
   const open = useMutation(api.claims.open)
+  const keepOpen = useMutation(api.claims.keepOpen)
   const [state, setState] = useState<'opening' | 'open' | 'missing' | 'failed'>(
     'opening',
   )
@@ -64,7 +66,8 @@ function useOpening(claimId: string) {
     for (const sign of signs) addEventListener(sign, use, { passive: true })
     const timer = setInterval(
       () => {
-        if (used) void reopen()
+        // If this fails, the claim stays readable until its pass ends.
+        if (used) keepOpen({ claimId }).catch(() => {})
         used = false
       },
       4 * 60 * 1000,
@@ -73,7 +76,7 @@ function useOpening(claimId: string) {
       clearInterval(timer)
       for (const sign of signs) removeEventListener(sign, use)
     }
-  }, [reopen])
+  }, [reopen, keepOpen, claimId])
 
   return { state, reopen }
 }

@@ -262,6 +262,48 @@ describe('files', () => {
     expect(await stored()).toBe(25)
   })
 
+  test('one person can store 50 MB, and add or open 60 files a day', async () => {
+    const { t, owner, claimId, paperId, fileId } = await claimWithFile()
+    const add = () =>
+      codeOf(
+        owner.as.action(api.files.add, {
+          claimId,
+          paperId,
+          name: 'a.pdf',
+          bytes: pdf,
+        }),
+      )
+    const open = () =>
+      codeOf(owner.as.action(api.files.view, { claimId, fileId }))
+    const size = 50 * 1024 * 1024 - pdf.byteLength
+    await t.run((ctx) => ctx.db.patch('files', fileId, { size }))
+    expect(await add()).toBe('ok')
+    expect(await add()).toBe('too_much')
+
+    for (let i = 0; i < 60; i++) expect(await open()).toBe('ok')
+    expect(await open()).toBe('enough_today')
+    vi.setSystemTime(Date.now() + 24 * 60 * 60 * 1000 + 6e4)
+    await owner.as.mutation(api.claims.open, { claimId })
+    expect(await open()).toBe('ok')
+  })
+
+  test('a paper is ready only while a file or a person says so', async () => {
+    const { owner, claimId, paperId, fileId } = await claimWithFile()
+    const paper = async () =>
+      (await papersOf(owner, claimId)).find((p) => p.id === paperId)!
+    await owner.as.action(api.files.add, {
+      claimId,
+      paperId,
+      name: 'page-2.pdf',
+      bytes: pdf,
+    })
+    await owner.as.mutation(api.files.remove, { claimId, fileId })
+    expect((await paper()).status).toBe('ready')
+    const last = (await paper()).files[0].id
+    await owner.as.mutation(api.files.remove, { claimId, fileId: last })
+    expect((await paper()).status).toBe('needed')
+  })
+
   test('removing a file deletes what was stored', async () => {
     const { t, owner, claimId, fileId } = await claimWithFile()
     await owner.as.mutation(api.files.remove, { claimId, fileId })

@@ -34,6 +34,7 @@ export const dayWords = (iso: string) => day.format(new Date(`${iso}T00:00Z`))
 const moment = new Intl.DateTimeFormat('en-IN', {
   day: 'numeric',
   month: 'long',
+  year: 'numeric',
   hour: 'numeric',
   minute: '2-digit',
   timeZone: 'Asia/Kolkata',

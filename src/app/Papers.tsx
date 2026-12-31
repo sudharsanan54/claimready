@@ -20,6 +20,10 @@ const failures: Record<string, string> = {
     'That isn’t a PDF, JPG or PNG. Take a photo of the paper instead.',
   too_big: 'That file is over 5 MB. Take a photo of the paper instead.',
   too_many_files: 'This claim already has 25 files, which is the most we keep.',
+  too_much:
+    'Your files have reached 50 MB, which is the most we keep. Remove one first.',
+  enough_today:
+    'You’ve added or opened many files today. Please carry on tomorrow.',
   too_many_papers:
     'This claim already has 40 papers, which is the most we keep.',
 }

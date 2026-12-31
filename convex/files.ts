@@ -1,8 +1,16 @@
 import { ConvexError, v } from 'convex/values'
 import { internal } from './_generated/api'
-import { internalMutation } from './_generated/server'
+import type { Id } from './_generated/dataModel'
+import { internalMutation, type MutationCtx } from './_generated/server'
 import { mayOpen, mustBeAbleToAdd, notFound } from './lib/access'
-import { kindOf, MOST_BYTES, MOST_FILES, safeName } from './lib/fileKind'
+import {
+  kindOf,
+  MOST_A_DAY,
+  MOST_BYTES,
+  MOST_FILES,
+  MOST_STORED,
+  safeName,
+} from './lib/fileKind'
 import {
   claimAction,
   claimMutation,
@@ -13,6 +21,26 @@ import { paperOf } from './papers'
 import { fileType } from './schema'
 
 const fileOut = v.object({ name: v.string(), type: fileType, bytes: v.bytes() })
+
+const DAY = 24 * 60 * 60 * 1000
+
+async function withinToday(
+  ctx: MutationCtx,
+  userId: Id<'users'>,
+  action: 'addedFile' | 'openedFile',
+) {
+  const lines = await ctx.db
+    .query('viewLog')
+    .withIndex('by_userId_and_action', (q) =>
+      q
+        .eq('userId', userId)
+        .eq('action', action)
+        .gt('_creationTime', Date.now() - DAY),
+    )
+    .take(MOST_A_DAY)
+  if (lines.length === MOST_A_DAY)
+    throw new ConvexError({ code: 'enough_today' })
+}
 
 /** Lets an action check access before it does any work. */
 export const check = internalClaimQuery({
@@ -66,6 +94,14 @@ export const save = internalClaimMutation({
       .take(MOST_FILES)
     if (files.length === MOST_FILES)
       throw new ConvexError({ code: 'too_many_files' })
+    await withinToday(ctx, ctx.userId, 'addedFile')
+    let stored = args.size
+    for await (const file of ctx.db
+      .query('files')
+      .withIndex('by_addedBy', (q) => q.eq('addedBy', ctx.userId))) {
+      stored += file.size
+      if (stored > MOST_STORED) throw new ConvexError({ code: 'too_much' })
+    }
     await ctx.db.insert('files', { ...args, claimId, addedBy: ctx.userId })
     await ctx.db.patch('papers', paper._id, { status: 'ready', reason: null })
     await ctx.db.insert('viewLog', {
@@ -105,6 +141,7 @@ export const recordView = internalClaimMutation({
     const file = await ctx.db.get('files', fileId)
     if (!file || file.claimId !== ctx.claim._id || !mayOpen(ctx.member, file))
       throw notFound()
+    await withinToday(ctx, ctx.userId, 'openedFile')
     const paper = await paperOf(ctx, ctx.claim._id, file.paperId)
     await ctx.db.insert('viewLog', {
       claimId: ctx.claim._id,
@@ -130,6 +167,16 @@ export const remove = claimMutation({
     const paper = await paperOf(ctx, ctx.claim._id, file.paperId)
     await ctx.storage.delete(file.storageId)
     await ctx.db.delete('files', fileId)
+    const left = await ctx.db
+      .query('files')
+      .withIndex('by_claimId', (q) => q.eq('claimId', ctx.claim._id))
+      .take(MOST_FILES)
+    // Safer to ask again than to say "ready" with nothing there.
+    if (
+      paper.status === 'ready' &&
+      !left.some((other) => other.paperId === paper._id)
+    )
+      await ctx.db.patch('papers', paper._id, { status: 'needed' })
     await ctx.db.insert('viewLog', {
       claimId: ctx.claim._id,
       userId: ctx.userId,
@@ -149,7 +196,7 @@ export const sweep = internalMutation({
     const { page, isDone, continueCursor } = await ctx.db.system
       .query('_storage')
       .paginate({ numItems: 100, cursor })
-    const dayAgo = Date.now() - 24 * 60 * 60 * 1000
+    const dayAgo = Date.now() - DAY
     for (const stored of page) {
       if (stored._creationTime > dayAgo) continue
       const file = await ctx.db

@@ -431,7 +431,7 @@ fieldset {
 }
 .log li {
   display: grid;
-  grid-template-columns: 230px 1fr;
+  grid-template-columns: 270px 1fr;
   gap: 2px 20px;
   border-bottom: 1px solid var(--edge);
   padding: 12px 0;

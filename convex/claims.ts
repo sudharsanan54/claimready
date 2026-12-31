@@ -4,7 +4,12 @@ import {
 } from 'convex/server'
 import { ConvexError, v } from 'convex/values'
 import { memberOf, openFor } from './lib/access'
-import { claimQuery, userMutation, userQuery } from './lib/functions'
+import {
+  claimMutation,
+  claimQuery,
+  userMutation,
+  userQuery,
+} from './lib/functions'
 import { checkNewClaim } from './lib/newClaim'
 import { startPapers } from './papers'
 import schema, { claimType, role } from './schema'
@@ -91,7 +96,7 @@ export const list = userQuery({
   },
 })
 
-/** Call before reading a claim, and again while it stays on screen. */
+/** Call before reading a claim. Writes a line in its history. */
 export const open = userMutation({
   args: { claimId: v.string() },
   returns: v.null(),
@@ -99,6 +104,19 @@ export const open = userMutation({
     const { claim, member } = await memberOf(ctx, ctx.userId, claimId)
     if (!claim.checklist) await startPapers(ctx, claim._id)
     await openFor(ctx, member, 'opened')
+    return null
+  },
+})
+
+/**
+ * Keeps an open claim open while someone uses it. It needs a live pass, so it
+ * can never bring back a claim that has closed.
+ */
+export const keepOpen = claimMutation({
+  args: {},
+  returns: v.null(),
+  handler: async (ctx) => {
+    await openFor(ctx, ctx.member, 'opened')
     return null
   },
 })

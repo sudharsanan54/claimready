@@ -82,7 +82,8 @@ export default defineSchema({
     addedBy: v.id('users'),
   })
     .index('by_claimId', ['claimId'])
-    .index('by_storageId', ['storageId']),
+    .index('by_storageId', ['storageId'])
+    .index('by_addedBy', ['addedBy']),
 
   // Short permission to read one claim. Made only after a line in viewLog.
   openPasses: defineTable({
@@ -107,5 +108,6 @@ export default defineSchema({
     paper: v.optional(v.string()),
   })
     .index('by_claimId', ['claimId'])
-    .index('by_claimId_and_userId', ['claimId', 'userId']),
+    .index('by_claimId_and_userId', ['claimId', 'userId'])
+    .index('by_userId_and_action', ['userId', 'action']),
 })

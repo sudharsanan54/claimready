@@ -5,7 +5,7 @@ import type { Page } from '@playwright/test'
 const backend = 'http://127.0.0.1:3210'
 
 // Uses the local backend's admin key, so it can't sign anyone in elsewhere.
-async function run<T>(name: string, args: object, ...flags: string[]) {
+export async function run<T>(name: string, args: object, ...flags: string[]) {
   const { stdout } = await promisify(execFile)('npx', [
     'convex',
     'run',
@@ -13,7 +13,7 @@ async function run<T>(name: string, args: object, ...flags: string[]) {
     name,
     JSON.stringify(args),
   ])
-  return JSON.parse(stdout) as T
+  return JSON.parse(stdout.trim() || 'null') as T
 }
 
 /** Signs in a new invented person without going to Google. */
